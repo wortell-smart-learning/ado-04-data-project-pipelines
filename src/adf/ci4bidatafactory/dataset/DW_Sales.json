@@ -1,0 +1,48 @@
+{
+	"name": "DW_Sales",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "SQLDBDW",
+			"type": "LinkedServiceReference"
+		},
+		"type": "AzureSqlTable",
+		"structure": [
+			{
+				"name": "TotalDue",
+				"type": "Decimal"
+			},
+			{
+				"name": "SubTotal",
+				"type": "Decimal"
+			},
+			{
+				"name": "TaxAmt",
+				"type": "Decimal"
+			},
+			{
+				"name": "Freight",
+				"type": "Decimal"
+			},
+			{
+				"name": "ProductID",
+				"type": "Int64"
+			},
+			{
+				"name": "StoreID",
+				"type": "Int64"
+			},
+			{
+				"name": "TerritoryID",
+				"type": "Int64"
+			},
+			{
+				"name": "OrderDate",
+				"type": "DateTime"
+			}
+		],
+		"typeProperties": {
+			"tableName": "[dbo].[Sales]"
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

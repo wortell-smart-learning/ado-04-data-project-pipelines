@@ -1,0 +1,40 @@
+# Build Pipeline for SQL Database
+
+trigger:
+  branches: 
+    include:
+      - main
+      - release
+  paths:
+    include:
+      - src/sqldatabase
+      - pipeline-yaml/synapse-deployment.yml
+
+pool:
+  name: Azure Pipelines
+  vmImage: windows-latest
+
+variables:
+  BuildConfiguration: 'Release'
+
+steps:
+- task: VSBuild@1
+  displayName: 'Build Data Warehouse'
+  inputs:
+    solution: src/sqldatabase/AdventureWorksDW/AdventureWorksDW.sqlproj
+    configuration: '$(BuildConfiguration)'
+
+- task: CopyFiles@2
+  displayName: 'Copy Files to: $(Build.ArtifactStagingDirectory)'
+  inputs:
+    SourceFolder: 'src/sqldatabase/AdventureWorksDW/bin/$(BuildConfiguration)'
+    TargetFolder: '$(Build.ArtifactStagingDirectory)'
+    Contents: '**'
+
+- task: PublishBuildArtifacts@1
+  displayName: 'Publish Artifact: SQLDW'
+  inputs:
+    ArtifactName: SQLDW
+    PathtoPublish: $(Build.ArtifactStagingDirectory)
+    TargetPath: 'SQLDW'
+    publishLocation: Container

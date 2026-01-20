@@ -1,0 +1,105 @@
+variables:
+- name: projectName
+  value: 04-data-project-pipelines
+- name: repoName
+  value: 04-data-project-pipelines 
+- name: devADFName
+  value: ci4bidatafactory-student10-dev
+- name: testADFName
+  value: ci4bidatafactory-student10
+- name: testADFRG
+  value: ci4bi-student10
+
+trigger:
+  branches:
+    include: # publish in adf_publish
+      - adf_publish
+      - main
+  paths:
+    include:
+      - azure-pipelines.yml
+
+# Om een succesvolle "Deploy" stage te kunnen uitvoeren, 
+# is het nodig om eerst de ARM-bestanden vanuit `adf_publish` mee te nemen.
+# Daarnaast kunnen we zo mooi de "helper scripts" ook opnemen, die tijdens 
+# de deployments helpen bij het aan- en uitzetten van triggers, en het 
+# opruimen van de Data Factory
+
+stages:
+- stage: Build
+  displayName: Create ADF Artifact
+  
+  jobs:
+  - job: Build
+    pool:
+      vmImage: 'ubuntu-latest'
+    
+    steps:
+    - checkout: git://$(projectName)/$(repoName)@refs/heads/adf_publish
+
+    - task: CopyFiles@2
+      inputs:
+        SourceFolder: '$(repoName)/$(devADFName)'
+        Contents: '**'
+        TargetFolder: '$(Build.ArtifactStagingDirectory)/ARMTemplate'
+    
+    - checkout: git://$(projectName)/$(repoName)@refs/heads/main
+          
+    - task: CopyFiles@2
+      inputs:
+        SourceFolder: '$(repoName)/src/adf-helperscripts'
+        Contents: '**'
+        TargetFolder: '$(Build.ArtifactStagingDirectory)/helperscripts'
+
+    - task: PublishPipelineArtifact@1
+      inputs:
+        targetPath: '$(Build.ArtifactStagingDirectory)'
+        artifact: 'Drop'
+        publishLocation: 'pipeline'
+
+
+- stage: DeployTest
+  displayName: Deploy ADF to Test
+  jobs:
+  - deployment: DeploytoTest
+    environment: test
+    strategy:
+      runOnce:
+        deploy:
+          pool:
+            vmImage: 'ubuntu-latest'
+          steps:
+            - task: DownloadPipelineArtifact@2
+              inputs:
+                buildType: 'current'
+                artifactName: 'Drop'
+                targetPath: '$(Pipeline.Workspace)'
+
+            - task: AzurePowerShell@5
+              inputs:
+                azureSubscription: 'Azure ARM connection (Wortell Smart Learning)'
+                ScriptType: 'FilePath'
+                ScriptPath: '$(Pipeline.Workspace)/helperscripts/PrePostDeploymentScript.ps1'
+                ScriptArguments: '-armTemplate "$(Pipeline.Workspace)/ARMTemplate/ARMTemplateForFactory.json" -ResourceGroupName $(testADFRG) -DataFactoryName $(testADFName) -predeployment $true -deleteDeployment $false'
+                azurePowerShellVersion: 'LatestVersion'
+
+            - task: AzureResourceManagerTemplateDeployment@3
+              inputs:
+                deploymentScope: 'Resource Group'
+                azureResourceManagerConnection: 'Azure ARM connection (Wortell Smart Learning)'
+                subscriptionId: '8aa90780-bc26-461d-9db6-6df705873871'
+                action: 'Create Or Update Resource Group'
+                resourceGroupName: $(testADFRG)
+                location: 'West Europe'
+                templateLocation: 'Linked artifact'
+                csmFile: '$(Pipeline.Workspace)/ARMTemplate/ARMTemplateForFactory.json'
+                csmParametersFile: '$(Pipeline.Workspace)/ARMTemplate/ARMTemplateParametersForFactory.json'
+                overrideParameters: '-factoryName "$(testADFName)"'
+                deploymentMode: 'Incremental'
+
+            - task: AzurePowerShell@5
+              inputs:
+                azureSubscription: 'Azure ARM connection (Wortell Smart Learning)'
+                ScriptType: 'FilePath'
+                ScriptPath: '$(Pipeline.Workspace)/helperscripts/PrePostDeploymentScript.ps1'
+                ScriptArguments: '-armTemplate "$(Pipeline.Workspace)/ARMTemplate/ARMTemplateForFactory.json" -ResourceGroupName $(testADFRG) -DataFactoryName $(testADFName) -predeployment $false -deleteDeployment $true'

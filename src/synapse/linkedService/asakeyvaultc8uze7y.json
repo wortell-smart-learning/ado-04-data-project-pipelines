@@ -1,0 +1,11 @@
+{
+	"name": "asakeyvaultc8uze7y",
+	"type": "Microsoft.Synapse/workspaces/linkedservices",
+	"properties": {
+		"annotations": [],
+		"type": "AzureKeyVault",
+		"typeProperties": {
+			"baseUrl": "https://asakeyvaultc8uze7y.vault.azure.net/"
+		}
+	}
+}

@@ -1,0 +1,67 @@
+# Terraform voorbeeld
+# Deze voert momenteel alelen een "plan" uit, maar zou evengoed een echte deployment kunnen uitvoeren.
+
+variables:
+  resourceGroup: 'ci4birg'
+  resourceSuffix: 'ci4bi'
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - iac
+      - pipeline-yaml/infra-synapse-terraform.yml
+
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- task: TerraformInstaller@0
+  displayName: 'Install latest TF version'
+  inputs:
+    terraformVersion: 'latest'
+- task: TerraformCLI@0
+  displayName: 'TF Init'
+  inputs:
+    command: 'init'
+    workingDirectory: '$(System.DefaultWorkingDirectory)/iac'
+    allowTelemetryCollection: false
+
+# Netter zou zijn om hier nog een "tf import" te doen om de huidige staat van Azure binnen te halen.
+# Voor demonstratiedoeleinden is dit echter voldoende.
+
+- task: TerraformCLI@0
+  displayName: 'TF Plan'
+  inputs:
+    command: 'plan'
+    workingDirectory: '$(System.DefaultWorkingDirectory)/iac'
+    environmentServiceName: 'Visual Studio Enterprise-abonnement – MPN(98b84445-9aac-4a66-b3b6-88a423c87d86)'
+    commandOptions: '-var="suffix=$(resourceSuffix)" -var="resource_group_name=$(resourceGroup)" -out=tfplan'
+    allowTelemetryCollection: false
+    publishPlanResults: 'Output'
+
+# Voor debug doeleinden:
+# - task: CmdLine@2
+#   displayName: 'view working directory contents'
+#   inputs:
+#     script: 'ls'
+#     workingDirectory: '$(System.DefaultWorkingDirectory)/iac'
+
+- task: PublishPipelineArtifact@1
+  inputs:
+    targetPath: '$(System.DefaultWorkingDirectory)/iac/tfplan'
+    artifact: 'tfplan'
+    publishLocation: 'pipeline'
+
+# Hier staat nu een losse "step" om direct de infra-wijziging door te voeren.
+# Vanuit DevOps-gedachte zou de "plan" ook een "artifact" kunnen zijn, die vervolgens in de deployment werd doorgevoerd.
+# - task: TerraformCLI@0
+#   displayName: 'TF Apply'
+#   inputs:
+#     command: 'apply'
+#     workingDirectory: '$(System.DefaultWorkingDirectory)/iac'
+#     environmentServiceName: 'Azure ARM connection (Wortell Smart Learning)(8aa90780-bc26-461d-9db6-6df705873871)'
+#     allowTelemetryCollection: false

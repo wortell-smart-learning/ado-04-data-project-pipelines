@@ -1,0 +1,56 @@
+{
+	"name": "Copy data to SQL DB 2",
+	"properties": {
+		"activities": [
+			{
+				"name": "Copy Data from LZ to DW AANPASSING",
+				"description": "",
+				"type": "Copy",
+				"policy": {
+					"timeout": "7.00:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"typeProperties": {
+					"source": {
+						"type": "AzureBlobFSSource",
+						"recursive": true
+					},
+					"sink": {
+						"type": "SqlSink",
+						"writeBatchSize": 10000
+					},
+					"enableStaging": false,
+					"translator": {
+						"type": "TabularTranslator",
+						"columnMappings": {
+							"TotalDue": "TotalDue",
+							"SubTotal": "SubTotal",
+							"TaxAmt": "TaxAmt",
+							"Freight": "Freight",
+							"ProductID": "ProductID",
+							"StoreID": "StoreID",
+							"TerritoryID": "TerritoryID",
+							"OrderDate": "OrderDate"
+						}
+					}
+				},
+				"inputs": [
+					{
+						"referenceName": "LandingZone_Sales",
+						"type": "DatasetReference"
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "DW_Sales",
+						"type": "DatasetReference"
+					}
+				]
+			}
+		]
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

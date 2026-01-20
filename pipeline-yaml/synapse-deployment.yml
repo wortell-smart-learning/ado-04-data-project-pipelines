@@ -1,0 +1,42 @@
+# Synapse deployment
+# Een Synapse-deployment werkt op basis van een ARM-template, maar werkt alleen een bestaande Synapse-omgeving bij.
+# Er wordt hier dus geen nieuwe Synapse-omgeving aangemaakt!
+
+# Voor het gemak kun je deze 
+
+
+
+trigger:
+  branches:
+    include:
+      - workspace_publish
+  paths:
+    include:
+      - src/synapse
+      - pipeline-yaml/synapse-deployment.yml
+
+variables:
+- name: resourcegroup
+  value: synapsedemowslrg
+- name: workspacename
+  value: synapsedemowslworkspace
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- checkout: self
+  ref: workspace_publish
+- task: AzureResourceManagerTemplateDeployment@3
+  inputs:
+    deploymentScope: 'Resource Group'
+    azureResourceManagerConnection: 'Azure ARM connection (Wortell Smart Learning)(8aa90780-bc26-461d-9db6-6df705873871)'
+    subscriptionId: '8aa90780-bc26-461d-9db6-6df705873871'
+    action: 'Create Or Update Resource Group'
+    resourceGroupName: '$(resourcegroup)'
+    location: 'West Europe'
+    templateLocation: 'Linked artifact'
+    csmFile: '$(Build.Repository.LocalPath)/parquetdemowsl/TemplateForWorkspace.json'
+    csmParametersFile: '$(Build.Repository.LocalPath)/parquetdemowsl/TemplateParametersForWorkspace.json'
+    overrideParameters: '-workspaceName $(workspacename)'
+    deploymentMode: 'Incremental'

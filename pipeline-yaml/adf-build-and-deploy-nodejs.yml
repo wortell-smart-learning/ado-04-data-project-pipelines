@@ -1,0 +1,82 @@
+variables:
+  resourceGroup: 'parquetdemo' # RG van de Dev ADF
+  dataFactoryName: 'parquetwriter' # Dit is de DEVELOPMENT ADF: deze moet dus bestaan!
+  subscriptionId: '8aa90780-bc26-461d-9db6-6df705873871'
+
+trigger:
+  branches:
+    include: # Collaboration branch
+      - main
+  paths:
+    include:
+      - src/adf
+      - pipeline-yaml/adf-build-and-deploy-nodejs.yml
+
+stages:
+- stage: Build
+  displayName: Create ADF Artifact
+  jobs:
+  - job: Build
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - checkout: self
+      clean: true
+
+    - task: NodeTool@0
+      displayName: 'Install Node.js'
+      inputs:
+        versionSpec: '10.x'
+        checkLatest: true
+
+    - task: Npm@1
+      displayName: Install npm package'
+      inputs:
+        command: 'install'
+        workingDir: '$(Build.Repository.LocalPath)/pipeline-yaml/adfconfig'
+        verbose: true
+
+    # - task: Npm@1
+    #   displayName: 'Validate'
+    #   inputs:
+    #     command: 'custom'
+    #     workingDir: '$(Build.Repository.LocalPath)/pipeline-yaml/adfconfig'
+    #     customCommand: 'run build validate $(Build.Repository.LocalPath)/src/adf /subscriptions/$(subscriptionId)/resourceGroups/$(resourceGroup)/providers/Microsoft.DataFactory/factories/$(dataFactoryName)'
+
+    - task: Npm@1
+      displayName: 'Validate and Generate ARM template'
+      inputs:
+        command: 'custom'
+        workingDir: '$(Build.Repository.LocalPath)/pipeline-yaml/adfconfig'
+        customCommand: 'run build export $(Build.Repository.LocalPath)/src/adf /subscriptions/$(subscriptionId)/resourceGroups/$(resourceGroup)/providers/Microsoft.DataFactory/factories/$(dataFactoryName) "ArmTemplate"'
+
+    - task: PublishPipelineArtifact@1
+      inputs:
+        targetPath: '$(Build.Repository.LocalPath)/pipeline-yaml/adfconfig/ArmTemplate'
+        artifact: 'ArmTemplates'
+        publishLocation: 'pipeline'
+
+
+- stage: Deploy
+  displayName: Deploy ADF
+  jobs:
+  - deployment: DeploytoTest
+    environment: test
+    strategy:
+      runOnce:
+        deploy:
+          pool:
+            vmImage: 'ubuntu-latest'
+          steps:
+            - task: AzureResourceManagerTemplateDeployment@3
+              inputs:
+                deploymentScope: 'Resource Group'
+                azureResourceManagerConnection: 'Azure ARM connection (Wortell Smart Learning)(8aa90780-bc26-461d-9db6-6df705873871)'
+                subscriptionId: '8aa90780-bc26-461d-9db6-6df705873871'
+                action: 'Create Or Update Resource Group'
+                resourceGroupName: 'adftest'
+                location: 'West Europe'
+                templateLocation: 'Linked artifact'
+                csmFile: '$(Pipeline.Workspace)/ArmTemplates/ARMTemplateForFactory.json'
+                csmParametersFile: '$(Pipeline.Workspace)/ArmTemplates/ARMTemplateParametersForFactory.json'
+                deploymentMode: 'Incremental'

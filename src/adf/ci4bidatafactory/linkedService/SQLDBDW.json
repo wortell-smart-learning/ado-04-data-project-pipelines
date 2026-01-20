@@ -1,0 +1,11 @@
+{
+	"name": "SQLDBDW",
+	"type": "Microsoft.DataFactory/factories/linkedservices",
+	"properties": {
+		"type": "AzureSqlDatabase",
+		"typeProperties": {
+			"connectionString": "integrated security=False;encrypt=True;connection timeout=30;data source=ci4bisqldbserver.database.windows.net;initial catalog=ci4bisqldbdw;user id=student",
+			"encryptedCredential": "ew0KICAiVmVyc2lvbiI6ICIyMDE3LTExLTMwIiwNCiAgIlByb3RlY3Rpb25Nb2RlIjogIktleSIsDQogICJTZWNyZXRDb250ZW50VHlwZSI6ICJQbGFpbnRleHQiLA0KICAiQ3JlZGVudGlhbElkIjogIkNJNEJJREFUQUZBQ1RPUllfOTI2ZTlhZDItOGNiNy00YjY0LWIwMDYtNDhjYmE5YjQwMTRlIg0KfQ=="
+		}
+	}
+}
