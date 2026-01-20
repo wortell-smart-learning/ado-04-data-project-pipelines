@@ -1,8 +1,8 @@
 variables:
 - name: projectName
-  value: 04-data-project-pipelines
+  value: 05-data-project-pipelines
 - name: repoName
-  value: 04-data-project-pipelines 
+  value: 05-data-project-pipelines 
 - name: devADFName
   value: ci4bidatafactory-student10-dev
 - name: testADFName
